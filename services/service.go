@@ -20,3 +20,14 @@ func (s *Service) ConvertToGray(inputPath, outputPath string) error {
 	}
 	return nil
 }
+
+func (s *Service) Equalize(inputPath string, outputPath string) error {
+	img, err := utils.LoadImage(inputPath)
+	if err != nil {
+		return err
+	}
+
+	hist := utils.MakeRGBHistogram(img)
+	utils.PlotHistogram(hist)
+	return nil
+}

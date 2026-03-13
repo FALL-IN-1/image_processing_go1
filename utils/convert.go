@@ -5,6 +5,8 @@ import (
 	"image/draw"
 )
 
+type RGBHistogram [3][256]uint64
+
 func ToGray(src image.Image) *image.Gray {
 	bounds := src.Bounds()
 	grayImg := image.NewGray(bounds)
