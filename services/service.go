@@ -1,6 +1,9 @@
 package services
 
-import "image-processing/utils"
+import (
+	"fmt"
+	"image-processing/utils"
+)
 
 type Service struct{}
 
@@ -29,5 +32,20 @@ func (s *Service) Equalize(inputPath string, outputPath string) error {
 
 	hist := utils.MakeRGBHistogram(img)
 	utils.PlotHistogram(hist)
+
+	equalized := utils.EqualizeImg(img)
+	err = utils.SaveImage("equalized.png", equalized)
+	if err != nil {
+		fmt.Println("Error saving equalized image")
+		return err
+
+	}
+
+	randomized := utils.RandomizeImg(img)
+	err = utils.SaveImage("randomized.png", randomized)
+	if err != nil {
+		fmt.Println("Error saving randomized image")
+		return err
+	}
 	return nil
 }

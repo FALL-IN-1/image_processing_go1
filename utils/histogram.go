@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"image/draw"
+	"math/rand"
 	"strings"
 )
 
@@ -106,4 +107,120 @@ func PlotHistogram(hist RGBHistogram) {
 
 		fmt.Printf("[%3d-%3d] %6d | %s\n", low, high, bBinCounts[i], bar)
 	}
+}
+
+func generateLUT(hist RGBHistogram, totalPixel uint64) [3][256]uint8 {
+
+	var LUT [3][256]uint8
+	if totalPixel == 0 {
+		return LUT
+	}
+
+	for channel := 0; channel < 3; channel++ {
+		var cdf [256]uint64
+		cdf[0] = hist[channel][0]
+		for i := 1; i < 256; i++ {
+			cdf[i] = cdf[i-1] + hist[channel][i]
+		}
+		cdfMin := uint64(0)
+		for i := 0; i < 256; i++ {
+			if cdf[i] != 0 {
+				cdfMin = cdf[i]
+				break
+			}
+		}
+
+		if cdfMin == totalPixel {
+			for i := 0; i < 256; i++ {
+				LUT[channel][i] = 0
+			}
+			continue
+		}
+		denominator := float64(totalPixel - cdfMin)
+		for i := 0; i < 256; i++ {
+			if cdf[i] <= cdfMin {
+				LUT[channel][i] = 0
+				continue
+			}
+			normalized := (float64(cdf[i]-cdfMin) / denominator) * 255.0
+			if normalized > 255 {
+				normalized = 255
+			}
+			LUT[channel][i] = uint8(normalized + 0.5)
+
+		}
+	}
+	return LUT
+}
+
+func generateRandomLUT(hist RGBHistogram, totalPixel uint64) [3][256]uint8 {
+
+	var LUT [3][256]uint8
+	if totalPixel == 0 {
+		return LUT
+	}
+
+	for channel := 0; channel < 3; channel++ {
+		for i := 0; i < 256; i++ {
+			LUT[channel][i] = uint8(rand.Intn(256))
+
+		}
+	}
+	return LUT
+}
+
+func EqualizeImg(src image.Image) *image.RGBA {
+	bounds := src.Bounds()
+	rgba := image.NewRGBA(bounds)
+	draw.Draw(rgba, bounds, src, bounds.Min, draw.Src)
+
+	hist := MakeRGBHistogram(rgba)
+	pixelCount := uint64(bounds.Dx() * bounds.Dy())
+
+	lookup := generateLUT(hist, pixelCount)
+	equalized := image.NewRGBA(bounds)
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			offset := rgba.PixOffset(x, y)
+			r := rgba.Pix[offset]
+			g := rgba.Pix[offset+1]
+			b := rgba.Pix[offset+2]
+			a := rgba.Pix[offset+3]
+
+			equalized.Pix[offset] = lookup[0][r]
+			equalized.Pix[offset+1] = lookup[1][g]
+			equalized.Pix[offset+2] = lookup[2][b]
+			equalized.Pix[offset+3] = a
+		}
+	}
+	return equalized
+}
+
+func RandomizeImg(src image.Image) *image.RGBA {
+	bounds := src.Bounds()
+	rgba := image.NewRGBA(bounds)
+	draw.Draw(rgba, bounds, src, bounds.Min, draw.Src)
+
+	hist := MakeRGBHistogram(rgba)
+	pixelCount := uint64(bounds.Dx() * bounds.Dy())
+
+	lookup := generateRandomLUT(hist, pixelCount)
+	equalized := image.NewRGBA(bounds)
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			offset := rgba.PixOffset(x, y)
+			r := rgba.Pix[offset]
+			g := rgba.Pix[offset+1]
+			b := rgba.Pix[offset+2]
+			a := rgba.Pix[offset+3]
+
+			equalized.Pix[offset] = lookup[0][r]
+			equalized.Pix[offset+1] = lookup[1][g]
+			equalized.Pix[offset+2] = lookup[2][b]
+			equalized.Pix[offset+3] = a
+		}
+	}
+	return equalized
 }
